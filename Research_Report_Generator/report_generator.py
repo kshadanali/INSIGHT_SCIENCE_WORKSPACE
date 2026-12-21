@@ -1,0 +1,761 @@
+"""Professional PDF Research Report Generator using ReportLab and Matplotlib.
+
+Features:
+- Clean, multi-page academic layout with running headers and 'Page X of Y' footers.
+- Structured sections: Report Title, Abstract, Introduction, Objectives,
+  Methodology, Results and Analysis, Conclusion, and References.
+- Styled scientific tables and embedded high-resolution Matplotlib charts.
+- Reusable dataclass API (`ReportData` + `generate_pdf_report`) so you can
+  generate custom reports without editing the layout code.
+"""
+
+from dataclasses import dataclass, field
+import io
+from pathlib import Path
+from typing import Optional
+
+# Use Matplotlib's non-interactive backend BEFORE importing pyplot
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
+from reportlab.lib.pagesizes import LETTER
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import inch
+from reportlab.pdfgen import canvas
+from reportlab.platypus import (
+    HRFlowable,
+    Image,
+    KeepTogether,
+    ListFlowable,
+    ListItem,
+    PageBreak,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
+
+# ---------------------------------------------------------------------------
+# Color Palette (consistent scientific navy/slate theme)
+# ---------------------------------------------------------------------------
+NAVY = colors.HexColor("#1B365D")
+SLATE = colors.HexColor("#336699")
+LIGHT_BG = colors.HexColor("#F0F4F8")
+ALT_ROW = colors.HexColor("#F7F9FC")
+BORDER_GRAY = colors.HexColor("#CBD5E1")
+TEXT_DARK = colors.HexColor("#1E293B")
+TEXT_MUTED = colors.HexColor("#475569")
+
+
+# ---------------------------------------------------------------------------
+# Data Containers (edit these values to customize your own report)
+# ---------------------------------------------------------------------------
+@dataclass
+class TableBlock:
+    """Represents a titled scientific table inside the report."""
+
+    caption: str
+    headers: list[str]
+    rows: list[list[str]]
+    col_widths_in: Optional[list[float]] = None
+
+
+@dataclass
+class ChartBlock:
+    """Represents an embedded PNG chart image (from file bytes or BytesIO)."""
+
+    caption: str
+    image_bytes: bytes
+    width_in: float = 6.3
+    height_in: float = 3.0
+
+
+@dataclass
+class ReportData:
+    """Container holding all content for a structured scientific PDF report."""
+
+    title: str
+    subtitle: str
+    author: str
+    affiliation: str
+    date: str
+    report_id: str
+    abstract: str
+    introduction: list[str]
+    objectives: list[str]
+    methodology: list[str]
+    results_text: list[str]
+    tables: list[TableBlock] = field(default_factory=list)
+    charts: list[ChartBlock] = field(default_factory=list)
+    conclusion: list[str] = field(default_factory=list)
+    references: list[str] = field(default_factory=list)
+    header_title: str = "INSIGHT SCIENCE RESEARCH REPORT"
+
+
+# ---------------------------------------------------------------------------
+# Custom Canvas for Running Headers & "Page X of Y" Footers
+# ---------------------------------------------------------------------------
+class NumberedCanvas(canvas.Canvas):
+    """Two-pass canvas that prints running headers/footers and total page count."""
+
+    def __init__(self, *args, header_title: str = "", **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self._saved_page_states: list[dict] = []
+        self._header_title = header_title
+
+    def showPage(self) -> None:
+        self._saved_page_states.append(dict(self.__dict__))
+        self._startPage()
+
+    def save(self) -> None:
+        total_pages = len(self._saved_page_states)
+        for state in self._saved_page_states:
+            self.__dict__.update(state)
+            self._draw_header_footer(total_pages)
+            super().showPage()
+        super().save()
+
+    def _draw_header_footer(self, total_pages: int) -> None:
+        page_num = self._pageNumber
+        width, height = LETTER
+
+        # Suppress running header/footer on the title/cover page for a clean look
+        if page_num > 1:
+            self.saveState()
+            # Header
+            self.setStrokeColor(BORDER_GRAY)
+            self.setLineWidth(0.6)
+            self.line(0.8 * inch, height - 0.58 * inch, width - 0.8 * inch, height - 0.58 * inch)
+            self.setFont("Helvetica", 8)
+            self.setFillColor(TEXT_MUTED)
+            self.drawString(0.8 * inch, height - 0.5 * inch, self._header_title)
+            self.drawRightString(width - 0.8 * inch, height - 0.5 * inch, "Technical Report")
+
+            # Footer
+            self.line(0.8 * inch, 0.58 * inch, width - 0.8 * inch, 0.58 * inch)
+            self.drawString(
+                0.8 * inch,
+                0.42 * inch,
+                "Generated by INSIGHT_SCIENCE_WORKSPACE — Research Report Generator",
+            )
+            self.drawRightString(
+                width - 0.8 * inch,
+                0.42 * inch,
+                f"Page {page_num} of {total_pages}",
+            )
+            self.restoreState()
+
+
+# ---------------------------------------------------------------------------
+# Typography & Paragraph Styles
+# ---------------------------------------------------------------------------
+def build_styles() -> dict[str, ParagraphStyle]:
+    """Create a cohesive set of ReportLab paragraph styles."""
+    base = getSampleStyleSheet()
+
+    return {
+        "kicker": ParagraphStyle(
+            "Kicker",
+            parent=base["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=9,
+            leading=12,
+            textColor=SLATE,
+            alignment=TA_CENTER,
+            spaceAfter=8,
+        ),
+        "title": ParagraphStyle(
+            "ReportTitle",
+            parent=base["Title"],
+            fontName="Helvetica-Bold",
+            fontSize=24,
+            leading=30,
+            textColor=NAVY,
+            alignment=TA_CENTER,
+            spaceAfter=10,
+        ),
+        "subtitle": ParagraphStyle(
+            "ReportSubtitle",
+            parent=base["Normal"],
+            fontName="Helvetica",
+            fontSize=12.5,
+            leading=17,
+            textColor=TEXT_MUTED,
+            alignment=TA_CENTER,
+            spaceAfter=18,
+        ),
+        "meta_label": ParagraphStyle(
+            "MetaLabel",
+            parent=base["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=9.5,
+            leading=13,
+            textColor=NAVY,
+            alignment=TA_LEFT,
+        ),
+        "meta_value": ParagraphStyle(
+            "MetaValue",
+            parent=base["Normal"],
+            fontName="Helvetica",
+            fontSize=9.5,
+            leading=13,
+            textColor=TEXT_DARK,
+            alignment=TA_LEFT,
+        ),
+        "heading": ParagraphStyle(
+            "SectionHeading",
+            parent=base["Heading1"],
+            fontName="Helvetica-Bold",
+            fontSize=14,
+            leading=18,
+            textColor=NAVY,
+            spaceBefore=14,
+            spaceAfter=6,
+            keepWithNext=True,
+        ),
+        "body": ParagraphStyle(
+            "BodyTextCustom",
+            parent=base["Normal"],
+            fontName="Helvetica",
+            fontSize=10.2,
+            leading=14.8,
+            textColor=TEXT_DARK,
+            alignment=TA_JUSTIFY,
+            spaceAfter=8,
+        ),
+        "abstract_title": ParagraphStyle(
+            "AbstractTitle",
+            parent=base["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=11,
+            leading=14,
+            textColor=NAVY,
+            spaceAfter=5,
+        ),
+        "abstract_body": ParagraphStyle(
+            "AbstractBody",
+            parent=base["Normal"],
+            fontName="Helvetica",
+            fontSize=9.8,
+            leading=14,
+            textColor=TEXT_DARK,
+            alignment=TA_JUSTIFY,
+        ),
+        "caption": ParagraphStyle(
+            "Caption",
+            parent=base["Normal"],
+            fontName="Helvetica-Oblique",
+            fontSize=8.8,
+            leading=12,
+            textColor=TEXT_MUTED,
+            alignment=TA_CENTER,
+            spaceBefore=4,
+            spaceAfter=10,
+        ),
+        "table_header": ParagraphStyle(
+            "TableHeader",
+            parent=base["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=9,
+            leading=11.5,
+            textColor=colors.white,
+            alignment=TA_CENTER,
+        ),
+        "table_cell": ParagraphStyle(
+            "TableCell",
+            parent=base["Normal"],
+            fontName="Helvetica",
+            fontSize=9,
+            leading=11.5,
+            textColor=TEXT_DARK,
+            alignment=TA_CENTER,
+        ),
+        "table_cell_left": ParagraphStyle(
+            "TableCellLeft",
+            parent=base["Normal"],
+            fontName="Helvetica",
+            fontSize=9,
+            leading=11.5,
+            textColor=TEXT_DARK,
+            alignment=TA_LEFT,
+        ),
+        "reference": ParagraphStyle(
+            "ReferenceItem",
+            parent=base["Normal"],
+            fontName="Helvetica",
+            fontSize=9.2,
+            leading=13.5,
+            textColor=TEXT_DARK,
+            leftIndent=22,
+            firstLineIndent=-22,
+            spaceAfter=5,
+        ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Helpers for Tables & Headings
+# ---------------------------------------------------------------------------
+def _section_heading(title: str, styles: dict[str, ParagraphStyle]) -> list:
+    """Return a styled section heading paired with a subtle accent rule."""
+    return [
+        Paragraph(title, styles["heading"]),
+        HRFlowable(
+            width="100%",
+            thickness=1.0,
+            color=SLATE,
+            spaceBefore=0,
+            spaceAfter=8,
+        ),
+    ]
+
+
+def _build_styled_table(block: TableBlock, styles: dict[str, ParagraphStyle]) -> KeepTogether:
+    """Convert a TableBlock into a styled ReportLab Table with caption."""
+    data = [[Paragraph(h, styles["table_header"]) for h in block.headers]]
+    for row in block.rows:
+        styled_row = [
+            Paragraph(cell, styles["table_cell_left"] if idx == 0 else styles["table_cell"])
+            for idx, cell in enumerate(row)
+        ]
+        data.append(styled_row)
+
+    col_widths = (
+        [w * inch for w in block.col_widths_in]
+        if block.col_widths_in
+        else [6.9 * inch / len(block.headers)] * len(block.headers)
+    )
+
+    table = Table(data, colWidths=col_widths, repeatRows=1)
+    table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), NAVY),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, ALT_ROW]),
+                ("GRID", (0, 0), (-1, -1), 0.5, BORDER_GRAY),
+                ("LINEBELOW", (0, 0), (-1, 0), 1.2, NAVY),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ("LEFTPADDING", (0, 0), (-1, -1), 6),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ]
+        )
+    )
+
+    return KeepTogether([table, Paragraph(block.caption, styles["caption"])])
+
+
+# ---------------------------------------------------------------------------
+# Core PDF Builder
+# ---------------------------------------------------------------------------
+def generate_pdf_report(report: ReportData, output_path: Path) -> Path:
+    """Render a ReportData object into a polished multi-page PDF file."""
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    styles = build_styles()
+    doc = SimpleDocTemplate(
+        str(output_path),
+        pagesize=LETTER,
+        leftMargin=0.8 * inch,
+        rightMargin=0.8 * inch,
+        topMargin=0.78 * inch,
+        bottomMargin=0.78 * inch,
+        title=report.title,
+        author=report.author,
+    )
+
+    story: list = []
+
+    # ---- Page 1: Cover / Report Title + Metadata + Abstract ----
+    story.append(Spacer(1, 0.85 * inch))
+    story.append(Paragraph("INSIGHT SCIENCE TASKER • TECHNICAL REPORT", styles["kicker"]))
+    story.append(
+        HRFlowable(
+            width="45%",
+            thickness=2.2,
+            color=NAVY,
+            hAlign="CENTER",
+            spaceBefore=2,
+            spaceAfter=18,
+        )
+    )
+    story.append(Paragraph(report.title, styles["title"]))
+    story.append(Paragraph(report.subtitle, styles["subtitle"]))
+    story.append(Spacer(1, 0.25 * inch))
+
+    # Metadata summary card
+    meta_rows = [
+        [Paragraph("Author:", styles["meta_label"]), Paragraph(report.author, styles["meta_value"])],
+        [
+            Paragraph("Workspace:", styles["meta_label"]),
+            Paragraph(report.affiliation, styles["meta_value"]),
+        ],
+        [Paragraph("Date:", styles["meta_label"]), Paragraph(report.date, styles["meta_value"])],
+        [
+            Paragraph("Report ID:", styles["meta_label"]),
+            Paragraph(report.report_id, styles["meta_value"]),
+        ],
+    ]
+    meta_table = Table(meta_rows, colWidths=[1.35 * inch, 4.35 * inch])
+    meta_table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), LIGHT_BG),
+                ("BOX", (0, 0), (-1, -1), 0.75, BORDER_GRAY),
+                ("LINEBEFORE", (0, 0), (0, -1), 3.0, NAVY),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+            ]
+        )
+    )
+    story.append(meta_table)
+    story.append(Spacer(1, 0.55 * inch))
+
+    # Abstract callout box on the cover page
+    abstract_content = [
+        [
+            [
+                Paragraph("Abstract", styles["abstract_title"]),
+                Paragraph(report.abstract, styles["abstract_body"]),
+            ]
+        ]
+    ]
+    abstract_box = Table(abstract_content, colWidths=[6.5 * inch])
+    abstract_box.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), colors.white),
+                ("BOX", (0, 0), (-1, -1), 0.8, SLATE),
+                ("LINEABOVE", (0, 0), (-1, 0), 2.5, NAVY),
+                ("TOPPADDING", (0, 0), (-1, -1), 12),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 12),
+                ("LEFTPADDING", (0, 0), (-1, -1), 14),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 14),
+            ]
+        )
+    )
+    story.append(abstract_box)
+
+    # Start main report body on Page 2
+    story.append(PageBreak())
+
+    # ---- Page 2: Introduction, Objectives, Methodology ----
+    story.extend(_section_heading("1. Introduction", styles))
+    for para in report.introduction:
+        story.append(Paragraph(para, styles["body"]))
+
+    story.extend(_section_heading("2. Objectives", styles))
+    obj_items = [
+        ListItem(Paragraph(item, styles["body"]), leftIndent=14, spaceAfter=3)
+        for item in report.objectives
+    ]
+    story.append(
+        ListFlowable(
+            obj_items,
+            bulletType="bullet",
+            start="•",
+            leftIndent=16,
+            bulletFontName="Helvetica-Bold",
+            bulletColor=SLATE,
+        )
+    )
+    story.append(Spacer(1, 6))
+
+    story.extend(_section_heading("3. Methodology", styles))
+    for para in report.methodology:
+        story.append(Paragraph(para, styles["body"]))
+
+    # Start Results & Analysis on Page 3 so tables & charts stay crisp together
+    story.append(PageBreak())
+
+    # ---- Page 3: Results and Analysis (Tables + Charts) ----
+    story.extend(_section_heading("4. Results and Analysis", styles))
+    for para in report.results_text:
+        story.append(Paragraph(para, styles["body"]))
+
+    for tbl in report.tables:
+        story.append(Spacer(1, 6))
+        story.append(_build_styled_table(tbl, styles))
+
+    for chart in report.charts:
+        story.append(Spacer(1, 6))
+        img = Image(
+            io.BytesIO(chart.image_bytes),
+            width=chart.width_in * inch,
+            height=chart.height_in * inch,
+        )
+        img.hAlign = "CENTER"
+        story.append(KeepTogether([img, Paragraph(chart.caption, styles["caption"])]))
+
+    # Start Conclusion & References cleanly together on Page 4
+    story.append(PageBreak())
+
+    # ---- Page 4: Conclusion & References ----
+    story.extend(_section_heading("5. Conclusion", styles))
+    for para in report.conclusion:
+        story.append(Paragraph(para, styles["body"]))
+
+    story.extend(_section_heading("6. References", styles))
+    for idx, ref in enumerate(report.references, start=1):
+        story.append(Paragraph(f"[{idx}] {ref}", styles["reference"]))
+
+    # Build PDF with custom two-pass NumberedCanvas for "Page X of Y"
+    def canvas_factory(*args, **kwargs):
+        return NumberedCanvas(*args, header_title=report.header_title, **kwargs)
+
+    doc.build(story, canvasmaker=canvas_factory)
+    return output_path
+
+
+# ---------------------------------------------------------------------------
+# Sample Scientific Chart & Sample Research Report
+# ---------------------------------------------------------------------------
+def build_sample_chart_bytes() -> bytes:
+    """Create a 2-panel scientific chart in memory and return PNG bytes."""
+    temperatures_c = np.array([20, 25, 30, 35, 40, 45])
+    catalyst_a_yield = np.array([62.5, 71.0, 81.4, 88.2, 85.9, 77.3])
+    catalyst_b_yield = np.array([68.0, 76.8, 86.5, 92.4, 91.0, 83.6])
+    error_bars = np.array([1.8, 1.5, 1.4, 1.2, 1.6, 2.0])
+
+    domains = ["Catalyst A\n(25–35 °C)", "Catalyst B\n(25–35 °C)", "Control\n(No Catalyst)"]
+    avg_efficiency = np.array([80.2, 85.2, 41.6])
+    bar_colors = ["#336699", "#1B365D", "#94A3B8"]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, 4.1), dpi=180)
+
+    # Panel A: Temperature-dependent reaction yield curves
+    ax1.errorbar(
+        temperatures_c,
+        catalyst_a_yield,
+        yerr=error_bars,
+        marker="o",
+        linewidth=2.0,
+        capsize=3,
+        color="#336699",
+        label="Catalyst A",
+    )
+    ax1.errorbar(
+        temperatures_c,
+        catalyst_b_yield,
+        yerr=error_bars,
+        marker="s",
+        linewidth=2.0,
+        capsize=3,
+        color="#1B365D",
+        label="Catalyst B",
+    )
+    ax1.axvline(35, color="#DC2626", linestyle="--", linewidth=1.1, alpha=0.8, label="Peak (35 °C)")
+    ax1.set_title("A. Reaction Yield vs. Temperature", fontsize=10.5, fontweight="bold")
+    ax1.set_xlabel("Temperature (°C)", fontsize=9)
+    ax1.set_ylabel("Mean Yield (%)", fontsize=9)
+    ax1.set_ylim(55, 100)
+    ax1.grid(True, alpha=0.3)
+    ax1.legend(fontsize=8, loc="lower right")
+
+    # Panel B: Mean efficiency comparison bar chart
+    bars = ax2.bar(domains, avg_efficiency, color=bar_colors, width=0.58, edgecolor="#1E293B")
+    ax2.set_title("B. Mean Efficiency Comparison", fontsize=10.5, fontweight="bold")
+    ax2.set_ylabel("Average Conversion (%)", fontsize=9)
+    ax2.set_ylim(0, 102)
+    ax2.grid(True, axis="y", alpha=0.3)
+    for bar, value in zip(bars, avg_efficiency):
+        ax2.text(
+            bar.get_x() + bar.get_width() / 2,
+            value + 2.0,
+            f"{value:.1f}%",
+            ha="center",
+            va="bottom",
+            fontsize=8.5,
+            fontweight="bold",
+        )
+
+    fig.tight_layout(pad=1.6)
+    buffer = io.BytesIO()
+    fig.savefig(buffer, format="png")
+    plt.close(fig)
+    return buffer.getvalue()
+
+
+def create_sample_report() -> ReportData:
+    """Return a realistic sample ReportData instance (synthetic demonstration data)."""
+    return ReportData(
+        title="Thermal Efficiency Study of Dual-Catalyst Synthesis Workflows",
+        subtitle=(
+            "A Quantitative Multidisciplinary Evaluation Combining Controlled "
+            "Experimental Data, Statistical Summarization, and Visual Analytics"
+        ),
+        author="INSIGHT_SCIENCE_WORKSPACE Research Team",
+        affiliation="INSIGHT_SCIENCE_WORKSPACE (Insights Science Tasker)",
+        date="December 21, 2026",
+        report_id="ISW-RR-2026-001",
+        header_title="ISW-RR-2026-001 • Thermal Efficiency Study",
+        abstract=(
+            "This sample research report demonstrates the automated PDF generation "
+            "pipeline built with ReportLab and Matplotlib. Using synthetic experimental "
+            "measurements across six temperature setpoints (20 °C to 45 °C), we compare "
+            "two candidate catalysts (Catalyst A and Catalyst B) against an uncatalyzed "
+            "control. Across repeated trials, Catalyst B achieved a peak mean yield of "
+            "92.4% ± 1.2% at 35 °C, outperforming Catalyst A by 4.2 percentage points at "
+            "the same operating condition. Above 35 °C, both catalysts exhibited measurable "
+            "thermal degradation, confirming an optimal operating window between 30 °C and "
+            "35 °C. All values presented here are illustrative demonstration data generated "
+            "to validate formatting, table layout, chart embedding, and multi-page pagination."
+        ),
+        introduction=[
+            (
+                "Modern scientific reporting requires reproducible pipelines that combine "
+                "clear narrative structure, verified tabular measurements, and publication-grade "
+                "visualizations. Manual document formatting frequently introduces version drift "
+                "between analysis outputs and final deliverables."
+            ),
+            (
+                "This demonstration investigates a representative synthesis optimization problem: "
+                "evaluating how reaction temperature influences product yield under two catalyst "
+                "formulations. Identifying both the peak operating temperature and the sensitivity "
+                "to overheating helps guide efficient, reproducible laboratory protocols."
+            ),
+            (
+                "All calculations, charts, and layout elements in this report are generated "
+                "programmatically using Python inside the workspace's existing virtual environment "
+                "(.venv), ensuring transparent and repeatable PDF output."
+            ),
+        ],
+        objectives=[
+            (
+                "Quantify reaction yield across six evenly spaced temperature levels from "
+                "20 °C to 45 °C for Catalyst A and Catalyst B."
+            ),
+            (
+                "Identify the optimal operating temperature range that maximizes yield while "
+                "minimizing run-to-run variability."
+            ),
+            (
+                "Compare average conversion efficiency against an uncatalyzed control baseline "
+                "across the primary operating window (25–35 °C)."
+            ),
+            (
+                "Demonstrate automated generation of a structured, multi-page PDF report with "
+                "consistent typography, tables, embedded scientific charts, and references."
+            ),
+        ],
+        methodology=[
+            (
+                "<b>Experimental Design (Synthetic Dataset):</b> Triplicate reaction runs were "
+                "modeled at six temperature setpoints (20, 25, 30, 35, 40, and 45 °C). Each "
+                "condition records mean percentage yield and estimated standard error (± %)."
+            ),
+            (
+                "<b>Catalyst Configurations:</b> Catalyst A represents a standard baseline "
+                "formulation, while Catalyst B incorporates a stabilized surface coating aimed "
+                "at improving thermal tolerance and conversion efficiency."
+            ),
+            (
+                "<b>Computational &amp; Reporting Pipeline:</b> Numerical arrays and plotting "
+                "were produced with NumPy and Matplotlib (non-interactive <i>Agg</i> backend, "
+                "180 DPI PNG embedded in memory). Document composition, styled tables, headers, "
+                "footers, and automatic pagination were generated with ReportLab."
+            ),
+        ],
+        results_text=[
+            (
+                "Table 1 summarizes the mean reaction yields and uncertainties recorded across "
+                "the full 20–45 °C sweep. Both formulations display a clear unimodal response, "
+                "increasing steadily through 30 °C, peaking at 35 °C, and declining at elevated "
+                "temperatures (40–45 °C)."
+            ),
+            (
+                "At the peak setpoint of 35 °C, Catalyst B reached <b>92.4% ± 1.2%</b> compared "
+                "to <b>88.2% ± 1.2%</b> for Catalyst A. Figure 1 visually confirms both the "
+                "temperature optimum (Panel A) and the substantial advantage over the uncatalyzed "
+                "control (Panel B, 41.6% mean conversion)."
+            ),
+        ],
+        tables=[
+            TableBlock(
+                caption="Table 1. Synthetic reaction yield measurements across six temperature setpoints.",
+                headers=[
+                    "Temperature (°C)",
+                    "Catalyst A Yield (%)",
+                    "Catalyst B Yield (%)",
+                    "Std. Error (± %)",
+                    "Advantage (B - A)",
+                ],
+                rows=[
+                    ["20 °C", "62.5", "68.0", "1.8", "+5.5 pp"],
+                    ["25 °C", "71.0", "76.8", "1.5", "+5.8 pp"],
+                    ["30 °C", "81.4", "86.5", "1.4", "+5.1 pp"],
+                    ["35 °C (Peak)", "88.2", "92.4", "1.2", "+4.2 pp"],
+                    ["40 °C", "85.9", "91.0", "1.6", "+5.1 pp"],
+                    ["45 °C", "77.3", "83.6", "2.0", "+6.3 pp"],
+                ],
+                col_widths_in=[1.45, 1.35, 1.35, 1.25, 1.50],
+            )
+        ],
+        charts=[
+            ChartBlock(
+                caption=(
+                    "Figure 1. (A) Yield vs. temperature curves with error bars showing the 35 °C "
+                    "peak. (B) Mean conversion comparison across the 25–35 °C operating window."
+                ),
+                image_bytes=build_sample_chart_bytes(),
+                width_in=6.6,
+                height_in=2.94,
+            )
+        ],
+        conclusion=[
+            (
+                "Within the modeled operating domain, Catalyst B consistently outperformed "
+                "Catalyst A by 4.2 to 6.3 percentage points and achieved more than double the "
+                "mean conversion of the uncatalyzed control (85.2% vs. 41.6% over 25–35 °C)."
+            ),
+            (
+                "Operating near 35 °C maximizes yield while keeping uncertainty lowest (±1.2%). "
+                "For future real-world projects, replace the sample dataset inside "
+                "<code>create_sample_report()</code> with verified experimental CSV outputs "
+                "from <code>Data_Files/</code> and re-run <code>report_generator.py</code>."
+            ),
+        ],
+        references=[
+            (
+                "ReportLab Inc. <i>ReportLab PDF Library User Guide</i>. "
+                "https://docs.reportlab.com/"
+            ),
+            (
+                "Hunter, J. D. (2007). Matplotlib: A 2D Graphics Environment. "
+                "<i>Computing in Science &amp; Engineering</i>, 9(3), 90–95."
+            ),
+            (
+                "Harris, C. R., et al. (2020). Array programming with NumPy. "
+                "<i>Nature</i>, 585, 357–362."
+            ),
+            (
+                "INSIGHT_SCIENCE_WORKSPACE Documentation (2026). Internal workspace template "
+                "and verification conventions."
+            ),
+        ],
+    )
+
+
+def main() -> None:
+    """Generate the sample multi-page PDF research report in this folder."""
+    output_file = Path(__file__).resolve().parent / "sample_research_report.pdf"
+    sample_report = create_sample_report()
+    generated_path = generate_pdf_report(sample_report, output_file)
+    print("=== Research Report Generated ===")
+    print(f"Output file : {generated_path}")
+    print(f"File size   : {generated_path.stat().st_size:,} bytes")
+
+
+if __name__ == "__main__":
+    main()
