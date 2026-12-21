@@ -1,0 +1,33 @@
+================================================================
+AUTOMATED SCIENTIFIC DATA ANALYSIS SUMMARY
+================================================================
+Source dataset      : sample_scientific_data.csv
+
+1. DATA QUALITY & CLEANING
+   Rows before clean : 32 x 9 cols
+   Duplicates found  : 2 (removed: 2)
+   Missing cells     : 3 {'yield_pct': 1, 'purity_pct': 1, 'energy_kj': 1}
+   Imputation (median): {'yield_pct': 74.8, 'purity_pct': 92.8, 'energy_kj': 119.2}
+   Rows after clean  : 30
+
+2. TOP CORRELATIONS (PEARSON)
+   - yield_pct vs. purity_pct: r = +0.978 (positive)
+   - temperature_c vs. duration_min: r = +0.954 (positive)
+   - temperature_c vs. pressure_atm: r = +0.887 (positive)
+   - pressure_atm vs. duration_min: r = +0.732 (positive)
+   - pressure_atm vs. energy_kj: r = +0.685 (positive)
+
+3. HYPOTHESIS TESTING (SCIPY, alpha = 0.05)
+   - Welch's t-test (Treatment vs. Control on yield_pct)
+     Means: 70.107 vs. 81.233 (diff = +11.127)
+     t = 7.0733, p = 1.4515e-07 -> SIGNIFICANT (reject H0)
+   - One-way ANOVA (yield_pct across domain)
+     Groups: Biology, Chemistry, Physics
+     F = 0.7443, p = 4.8455e-01 -> not significant
+
+4. LINEAR REGRESSION (STATSMODELS OLS)
+   - Model    : yield_pct ~ temperature_c (n = 30)
+   - Equation : y = 0.7713 * x + 54.1626
+   - R^2      : 0.2097 (adj. R^2 = 0.1814)
+   - F-stat   : 7.4281, slope p = 1.0945e-02
+================================================================
