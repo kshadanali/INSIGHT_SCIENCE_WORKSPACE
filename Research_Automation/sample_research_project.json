@@ -1,0 +1,115 @@
+{
+  "project": {
+    "project_id": "ISW-AUTO-2026-001",
+    "title": "Multidisciplinary Reaction Efficiency Automation Study",
+    "domain": "Chemistry / Physics / Data Science",
+    "lead": "INSIGHT_SCIENCE_WORKSPACE Research Team",
+    "objective": "Automate task tracking, experiment metadata logging, data provenance, and quantitative reporting across synthetic laboratory trials.",
+    "created_date": "2026-12-21"
+  },
+  "tasks": [
+    {
+      "task_id": "T-001",
+      "title": "Define experimental variables and success criteria",
+      "owner": "Dr. Asha",
+      "status": "Completed",
+      "priority": "High",
+      "due_date": "2026-12-18",
+      "notes": "Synthetic study design finalized."
+    },
+    {
+      "task_id": "T-002",
+      "title": "Validate input CSV datasets and check data quality",
+      "owner": "Ben",
+      "status": "Completed",
+      "priority": "High",
+      "due_date": "2026-12-19",
+      "notes": "Checked duplicates and missing values."
+    },
+    {
+      "task_id": "T-003",
+      "title": "Run descriptive statistics and hypothesis tests",
+      "owner": "Chitra",
+      "status": "In Progress",
+      "priority": "High",
+      "due_date": "2026-12-21",
+      "notes": "Welch's t-test and OLS regression ready for final sign-off."
+    },
+    {
+      "task_id": "T-004",
+      "title": "Generate publication-grade visualization figures",
+      "owner": "Dev",
+      "status": "Completed",
+      "priority": "Medium",
+      "due_date": "2026-12-20",
+      "notes": "High-resolution 300 DPI PNGs exported."
+    },
+    {
+      "task_id": "T-005",
+      "title": "Assemble final peer-review PDF report package",
+      "owner": "Elena",
+      "status": "Pending",
+      "priority": "Medium",
+      "due_date": "2026-12-24",
+      "notes": "Awaiting final regression review."
+    }
+  ],
+  "experiments": [
+    {
+      "exp_id": "EXP-101",
+      "title": "Control vs. Treatment Yield Sweep",
+      "date": "2026-12-19",
+      "status": "Completed",
+      "parameters": {
+        "temperature_range_c": "20.0 - 35.5",
+        "pressure_range_atm": "0.98 - 1.11",
+        "replicates": 30
+      },
+      "notes": "Synthetic baseline run logged for pipeline automation demo."
+    },
+    {
+      "exp_id": "EXP-102",
+      "title": "Cross-Domain Energy Efficiency Comparison",
+      "date": "2026-12-20",
+      "status": "Completed",
+      "parameters": {
+        "domains": ["Physics", "Chemistry", "Biology"],
+        "methods": ["Standard", "Optimized"],
+        "observations": 36
+      },
+      "notes": "Synthetic dataset tracking yield, error rate, and energy consumption."
+    }
+  ],
+  "input_files": [
+    {
+      "file_id": "DATA-01",
+      "path": "Scientific_Data_Analysis/sample_scientific_data.csv",
+      "format": "CSV",
+      "description": "Synthetic 32-row dataset with duplicates and missing values for QA cleaning.",
+      "source": "Synthetic"
+    },
+    {
+      "file_id": "DATA-02",
+      "path": "Science_Data_Visualization/sample_dataset.csv",
+      "format": "CSV",
+      "description": "Synthetic 36-row multidisciplinary experiment dataset for 300 DPI plotting.",
+      "source": "Synthetic"
+    }
+  ],
+  "analysis_results": [
+    {
+      "result_id": "RES-01",
+      "title": "Control vs. Treatment Yield Difference",
+      "method": "Welch's two-sample t-test (SciPy)",
+      "metrics": {
+        "mean_control_pct": 70.107,
+        "mean_treatment_pct": 81.233,
+        "diff_pct_points": 11.127,
+        "t_statistic": 7.0733,
+        "p_value": 1.4515e-7
+      },
+      "summary": "Treatment yielded significantly higher output than Control (p < 0.05).",
+      "output_file": "Scientific_Data_Analysis/outputs/automated_analysis_summary.txt"
+    }
+  ]
+}
