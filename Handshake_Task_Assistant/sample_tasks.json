@@ -1,0 +1,83 @@
+[
+  {
+    "task_id": "HS-PHYS-001",
+    "title": "Projectile Motion Verification and Reference Review",
+    "domain": "Physics",
+    "prompt": "Calculate ideal projectile motion time of flight, maximum height, and horizontal range in Python with unit tests, and review relevant public GitHub references.",
+    "inputs": [
+      "Initial launch speed = 25.0 m/s",
+      "Launch angle = 40.0 degrees"
+    ],
+    "expected_outputs": [
+      "Verified Python calculation output with SI units",
+      "Automated unittest suite passing",
+      "Final passed/failed/manual-review validation checklist"
+    ],
+    "constraints": [
+      "Use existing .venv environment without installing extra packages",
+      "Neglect air drag and document this assumption",
+      "Do not copy code blindly from GitHub",
+      "Do not auto-submit to Handshake"
+    ],
+    "required_keywords": ["height", "range", "m/s", "s"],
+    "reference_repos": [
+      {
+        "full_name": "scipy/scipy",
+        "html_url": "https://github.com/scipy/scipy",
+        "license": "BSD-3-Clause",
+        "readme_summary": "Fundamental algorithms for scientific computing in Python (physical constants & integration).",
+        "citation_note": "Virtanen et al. (2020), Nature Methods 17, 261-272."
+      },
+      {
+        "full_name": "numpy/numpy",
+        "html_url": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause",
+        "readme_summary": "Fundamental package for array computing and trigonometry in Python.",
+        "citation_note": "Harris et al. (2020), Nature 585, 357-362."
+      },
+      {
+        "full_name": "sample-community/unverified-projectile-notes",
+        "html_url": "https://github.com/sample-community/unverified-projectile-notes",
+        "license": "",
+        "readme_summary": "Synthetic example repo missing an SPDX license for manual-review demo.",
+        "citation_note": ""
+      }
+    ]
+  },
+  {
+    "task_id": "HS-DATA-002",
+    "title": "CSV Cleaning, Hypothesis Test, and Chart Summary",
+    "domain": "Data Science",
+    "prompt": "Analyze a CSV dataset using Pandas, run Welch's t-test with SciPy, produce a Matplotlib scatter plot, and summarize results in a PDF report.",
+    "inputs": [
+      "Scientific_Data_Analysis/sample_scientific_data.csv"
+    ],
+    "expected_outputs": [
+      "Cleaned dataset summary",
+      "Welch's t-test p-value and interpretation",
+      "300 DPI PNG chart and PDF summary"
+    ],
+    "constraints": [
+      "Reuse existing workspace toolkits",
+      "No additional package installations"
+    ],
+    "required_keywords": ["p-value", "mean"]
+  },
+  {
+    "task_id": "HS-MATH-003",
+    "title": "Symbolic Calculus and Critical Points Check",
+    "domain": "Mathematics",
+    "prompt": "Use SymPy to compute derivative, integral, and roots of a cubic polynomial and verify the slope numerically.",
+    "inputs": [
+      "Polynomial expression f(x) = x^3 - 3x^2 + 2x"
+    ],
+    "expected_outputs": [
+      "Symbolic derivative and integral",
+      "Verified roots list"
+    ],
+    "constraints": [
+      "Show symbolic derivation clearly"
+    ],
+    "required_keywords": ["derivative", "roots"]
+  }
+]

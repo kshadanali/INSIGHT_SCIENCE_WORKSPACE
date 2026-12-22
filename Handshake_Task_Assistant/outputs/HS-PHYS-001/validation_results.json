@@ -1,0 +1,38 @@
+{
+  "task_id": "HS-PHYS-001",
+  "task_title": "Projectile Motion Verification and Reference Review",
+  "generated_at_utc": "2026-12-22T09:15:56.356688+00:00",
+  "overall_status": "READY_FOR_MANUAL_REVIEW",
+  "auto_submit_allowed": false,
+  "counts": {
+    "passed": 4,
+    "failed": 0,
+    "manual_review": 3
+  },
+  "syntax_checks": [
+    {
+      "check": "projectile_solution.py",
+      "status": "PASS",
+      "details": "Python syntax valid"
+    },
+    {
+      "check": "test_projectile_motion.py",
+      "status": "PASS",
+      "details": "Python syntax valid"
+    }
+  ],
+  "unit_tests": {
+    "return_code": 0,
+    "status": "PASS",
+    "output": "test_angle_above_ninety_rejected (test_projectile_motion.TestProjectileMotion.test_angle_above_ninety_rejected) ... ok\ntest_angle_below_zero_rejected (test_projectile_motion.TestProjectileMotion.test_angle_below_zero_rejected) ... ok\ntest_horizontal_range (test_projectile_motion.TestProjectileMotion.test_horizontal_range) ... ok\ntest_maximum_height (test_projectile_motion.TestProjectileMotion.test_maximum_height) ... ok\ntest_negative_speed_rejected (test_projectile_motion.TestProjectileMotion.test_negative_speed_rejected) ... ok\ntest_result_keys (test_projectile_motion.TestProjectileMotion.test_result_keys) ... ok\ntest_time_of_flight (test_projectile_motion.TestProjectileMotion.test_time_of_flight) ... ok\ntest_vertical_launch_boundary (test_projectile_motion.TestProjectileMotion.test_vertical_launch_boundary) ... ok\ntest_zero_gravity_rejected (test_projectile_motion.TestProjectileMotion.test_zero_gravity_rejected) ... ok\ntest_zero_speed_boundary (test_projectile_motion.TestProjectileMotion.test_zero_speed_boundary) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 0.002s\n\nOK"
+  },
+  "report_check": {
+    "status": "PASS",
+    "details": "Required inputs, results and assumptions found."
+  },
+  "manual_review_items": [
+    "Independently review physical assumptions and SI units.",
+    "Review GitHub reference metadata and license compatibility.",
+    "Confirm task requirements before any Handshake submission."
+  ]
+}

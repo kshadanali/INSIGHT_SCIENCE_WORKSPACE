@@ -1,0 +1,40 @@
+================================================================
+HANDSHAKE TASK FINAL VALIDATION CHECKLIST
+================================================================
+Task ID        : HS-PHYS-001
+Task Title     : Projectile Motion Verification and Reference Review
+Generated At   : 2026-12-22 07:49:22 UTC
+Overall Status : READY_FOR_MANUAL_REVIEW
+Auto-Submit    : False (Manual human approval is required before submitting any task on Handshake.)
+Summary Counts : PASSED=16 | FAILED=0 | MANUAL_REVIEW=7
+
+[PASSED] Automated Checks (16)
+  + [automated] Syntax Check | C:\Users\super7\Documents\INSIGHT_SCIENCE_WORKSPACE\Handshake_Task_Assistant\final_validation.py: Syntax OK
+  + [automated] Syntax Check | C:\Users\super7\Documents\INSIGHT_SCIENCE_WORKSPACE\Handshake_Task_Assistant\github_reference_checker.py: Syntax OK
+  + [automated] Syntax Check | C:\Users\super7\Documents\INSIGHT_SCIENCE_WORKSPACE\Handshake_Task_Assistant\logic_review_checklist.py: Syntax OK
+  + [automated] Syntax Check | C:\Users\super7\Documents\INSIGHT_SCIENCE_WORKSPACE\Handshake_Task_Assistant\main.py: Syntax OK
+  + [automated] Syntax Check | C:\Users\super7\Documents\INSIGHT_SCIENCE_WORKSPACE\Handshake_Task_Assistant\solution_builder.py: Syntax OK
+  + [automated] Syntax Check | C:\Users\super7\Documents\INSIGHT_SCIENCE_WORKSPACE\Handshake_Task_Assistant\syntax_checker.py: Syntax OK
+  + [automated] Syntax Check | C:\Users\super7\Documents\INSIGHT_SCIENCE_WORKSPACE\Handshake_Task_Assistant\task_analyzer.py: Syntax OK
+  + [automated] Syntax Check | C:\Users\super7\Documents\INSIGHT_SCIENCE_WORKSPACE\Handshake_Task_Assistant\task_planner.py: Syntax OK
+  + [automated] Syntax Check | C:\Users\super7\Documents\INSIGHT_SCIENCE_WORKSPACE\Handshake_Task_Assistant\test_runner.py: Syntax OK
+  + [automated] Syntax Check | C:\Users\super7\Documents\INSIGHT_SCIENCE_WORKSPACE\Handshake_Task_Assistant\tool_selector.py: Syntax OK
+  + [automated] Syntax Check | C:\Users\super7\Documents\INSIGHT_SCIENCE_WORKSPACE\Handshake_Task_Assistant\verification_engine.py: Syntax OK
+  + [automated] Automated Tests (unittest) | C:\Users\super7\Documents\INSIGHT_SCIENCE_WORKSPACE\Handshake_Task_Assistant\outputs\demo_run\tests (test_*.py): tests_run=3, passed=3, failed=0, errors=0
+  + [automated] Logic Check (Output Expectations) | AUTO-LOGIC-01: Produced output text is non-empty. — Output length: 124 characters.
+  + [automated] Logic Check (Task Requirements) | AUTO-LOGIC-02: Expected output references required terms: ['height', 'range', 'm/s', 's'] — All required terms found.
+  + [automated_metadata_screen] GitHub Reference Screen | scipy/scipy: license=BSD-3-Clause | BSD-3-Clause: generally permissive; retain copyright/license notice if referenced.
+  + [automated_metadata_screen] GitHub Reference Screen | numpy/numpy: license=BSD-3-Clause | BSD-3-Clause: generally permissive; retain copyright/license notice if referenced.
+
+[FAILED] Automated Checks (0)
+  (none)
+
+[MANUAL REVIEW REQUIRED] (7)
+  ? [manual_review] Manual Logic Review (Task Requirements) | MAN-01: Does the solution answer EVERY requirement stated in 'Projectile Motion Verification and Reference Review'?
+  ? [manual_review] Manual Logic Review (Calculations & Units) | MAN-02: Are equations, sign conventions, physical constants, and units verified independently?
+  ? [manual_review] Manual Logic Review (Edge Cases) | MAN-03: Are zero/negative/empty/missing-value/boundary inputs handled gracefully?
+  ? [manual_review] Manual Logic Review (Assumptions & Reproducibility) | MAN-04: Are modeling assumptions, synthetic vs. real data notes, and rounding clearly documented?
+  ? [manual_review] Manual Logic Review (Output Expectations) | MAN-05: Do exported tables, charts, or files match the exact format requested by the task?
+  ? [manual_review] Manual Logic Review (Task Constraints) | MAN-06: Confirm all constraints satisfied: ['Use existing .venv environment without installing extra packages', 'Neglect air drag and document this assumption', 'Do not copy code blindly from GitHub', 'Do not auto-submit to Handshake']
+  ? [automated_metadata_screen] GitHub Reference Screen | sample-community/unverified-projectile-notes: license=Unknown | None: license unclear or missing — do NOT reuse code; consult README/repository owner manually.
+================================================================

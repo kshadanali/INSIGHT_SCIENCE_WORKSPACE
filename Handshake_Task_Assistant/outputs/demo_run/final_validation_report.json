@@ -1,0 +1,156 @@
+{
+  "generated_at_utc": "2026-12-22 07:49:22 UTC",
+  "task_id": "HS-PHYS-001",
+  "task_title": "Projectile Motion Verification and Reference Review",
+  "overall_status": "READY_FOR_MANUAL_REVIEW",
+  "auto_submit_allowed": false,
+  "submission_notice": "Manual human approval is required before submitting any task on Handshake.",
+  "counts": {
+    "passed": 16,
+    "failed": 0,
+    "manual_review": 7
+  },
+  "passed": [
+    {
+      "category": "Syntax Check",
+      "check_type": "automated",
+      "target": "C:\\Users\\super7\\Documents\\INSIGHT_SCIENCE_WORKSPACE\\Handshake_Task_Assistant\\final_validation.py",
+      "details": "Syntax OK"
+    },
+    {
+      "category": "Syntax Check",
+      "check_type": "automated",
+      "target": "C:\\Users\\super7\\Documents\\INSIGHT_SCIENCE_WORKSPACE\\Handshake_Task_Assistant\\github_reference_checker.py",
+      "details": "Syntax OK"
+    },
+    {
+      "category": "Syntax Check",
+      "check_type": "automated",
+      "target": "C:\\Users\\super7\\Documents\\INSIGHT_SCIENCE_WORKSPACE\\Handshake_Task_Assistant\\logic_review_checklist.py",
+      "details": "Syntax OK"
+    },
+    {
+      "category": "Syntax Check",
+      "check_type": "automated",
+      "target": "C:\\Users\\super7\\Documents\\INSIGHT_SCIENCE_WORKSPACE\\Handshake_Task_Assistant\\main.py",
+      "details": "Syntax OK"
+    },
+    {
+      "category": "Syntax Check",
+      "check_type": "automated",
+      "target": "C:\\Users\\super7\\Documents\\INSIGHT_SCIENCE_WORKSPACE\\Handshake_Task_Assistant\\solution_builder.py",
+      "details": "Syntax OK"
+    },
+    {
+      "category": "Syntax Check",
+      "check_type": "automated",
+      "target": "C:\\Users\\super7\\Documents\\INSIGHT_SCIENCE_WORKSPACE\\Handshake_Task_Assistant\\syntax_checker.py",
+      "details": "Syntax OK"
+    },
+    {
+      "category": "Syntax Check",
+      "check_type": "automated",
+      "target": "C:\\Users\\super7\\Documents\\INSIGHT_SCIENCE_WORKSPACE\\Handshake_Task_Assistant\\task_analyzer.py",
+      "details": "Syntax OK"
+    },
+    {
+      "category": "Syntax Check",
+      "check_type": "automated",
+      "target": "C:\\Users\\super7\\Documents\\INSIGHT_SCIENCE_WORKSPACE\\Handshake_Task_Assistant\\task_planner.py",
+      "details": "Syntax OK"
+    },
+    {
+      "category": "Syntax Check",
+      "check_type": "automated",
+      "target": "C:\\Users\\super7\\Documents\\INSIGHT_SCIENCE_WORKSPACE\\Handshake_Task_Assistant\\test_runner.py",
+      "details": "Syntax OK"
+    },
+    {
+      "category": "Syntax Check",
+      "check_type": "automated",
+      "target": "C:\\Users\\super7\\Documents\\INSIGHT_SCIENCE_WORKSPACE\\Handshake_Task_Assistant\\tool_selector.py",
+      "details": "Syntax OK"
+    },
+    {
+      "category": "Syntax Check",
+      "check_type": "automated",
+      "target": "C:\\Users\\super7\\Documents\\INSIGHT_SCIENCE_WORKSPACE\\Handshake_Task_Assistant\\verification_engine.py",
+      "details": "Syntax OK"
+    },
+    {
+      "category": "Automated Tests (unittest)",
+      "check_type": "automated",
+      "target": "C:\\Users\\super7\\Documents\\INSIGHT_SCIENCE_WORKSPACE\\Handshake_Task_Assistant\\outputs\\demo_run\\tests (test_*.py)",
+      "details": "tests_run=3, passed=3, failed=0, errors=0"
+    },
+    {
+      "category": "Logic Check (Output Expectations)",
+      "check_type": "automated",
+      "target": "AUTO-LOGIC-01",
+      "details": "Produced output text is non-empty. \u2014 Output length: 124 characters."
+    },
+    {
+      "category": "Logic Check (Task Requirements)",
+      "check_type": "automated",
+      "target": "AUTO-LOGIC-02",
+      "details": "Expected output references required terms: ['height', 'range', 'm/s', 's'] \u2014 All required terms found."
+    },
+    {
+      "category": "GitHub Reference Screen",
+      "check_type": "automated_metadata_screen",
+      "target": "scipy/scipy",
+      "details": "license=BSD-3-Clause | BSD-3-Clause: generally permissive; retain copyright/license notice if referenced."
+    },
+    {
+      "category": "GitHub Reference Screen",
+      "check_type": "automated_metadata_screen",
+      "target": "numpy/numpy",
+      "details": "license=BSD-3-Clause | BSD-3-Clause: generally permissive; retain copyright/license notice if referenced."
+    }
+  ],
+  "failed": [],
+  "manual_review": [
+    {
+      "category": "Manual Logic Review (Task Requirements)",
+      "check_type": "manual_review",
+      "target": "MAN-01",
+      "details": "Does the solution answer EVERY requirement stated in 'Projectile Motion Verification and Reference Review'?"
+    },
+    {
+      "category": "Manual Logic Review (Calculations & Units)",
+      "check_type": "manual_review",
+      "target": "MAN-02",
+      "details": "Are equations, sign conventions, physical constants, and units verified independently?"
+    },
+    {
+      "category": "Manual Logic Review (Edge Cases)",
+      "check_type": "manual_review",
+      "target": "MAN-03",
+      "details": "Are zero/negative/empty/missing-value/boundary inputs handled gracefully?"
+    },
+    {
+      "category": "Manual Logic Review (Assumptions & Reproducibility)",
+      "check_type": "manual_review",
+      "target": "MAN-04",
+      "details": "Are modeling assumptions, synthetic vs. real data notes, and rounding clearly documented?"
+    },
+    {
+      "category": "Manual Logic Review (Output Expectations)",
+      "check_type": "manual_review",
+      "target": "MAN-05",
+      "details": "Do exported tables, charts, or files match the exact format requested by the task?"
+    },
+    {
+      "category": "Manual Logic Review (Task Constraints)",
+      "check_type": "manual_review",
+      "target": "MAN-06",
+      "details": "Confirm all constraints satisfied: ['Use existing .venv environment without installing extra packages', 'Neglect air drag and document this assumption', 'Do not copy code blindly from GitHub', 'Do not auto-submit to Handshake']"
+    },
+    {
+      "category": "GitHub Reference Screen",
+      "check_type": "automated_metadata_screen",
+      "target": "sample-community/unverified-projectile-notes",
+      "details": "license=Unknown | None: license unclear or missing \u2014 do NOT reuse code; consult README/repository owner manually."
+    }
+  ]
+}
