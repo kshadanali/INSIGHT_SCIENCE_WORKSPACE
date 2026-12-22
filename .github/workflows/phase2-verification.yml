@@ -1,0 +1,36 @@
+name: Handshake Phase 2 Verification
+
+on:
+  push:
+    branches:
+      - main
+      - phase-2-verification-engine
+  pull_request:
+    branches:
+      - main
+      - phase-2-verification-engine
+
+permissions:
+  contents: read
+
+jobs:
+  phase2-tests:
+    name: Phase 2 Automated Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set Up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Project
+        run: |
+          python -m pip install --upgrade pip
+
+      - name: Run Phase 2 Test Suite
+        run: |
+          python -m unittest discover -s Handshake_Task_Assistant/tests -v
