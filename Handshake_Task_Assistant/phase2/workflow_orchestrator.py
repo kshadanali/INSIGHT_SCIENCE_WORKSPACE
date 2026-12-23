@@ -1,21 +1,31 @@
+
 """Workflow orchestrator for Handshake Task Assistant Phase 2."""
 
 from pathlib import Path
 
 from .attempt_manager import AttemptManager
+from .attempt_executor import AttemptExecutor
+from .attempt_verifier import verify_execution
 from .benchmark_engine import BenchmarkEngine
 from .deep_review_engine import DeepReviewEngine
 from .report_manager import ReportManager
 
 
 class WorkflowOrchestrator:
-    """Integrate Pass@2, deep review and fresh Pass@3 evaluation."""
+    """Integrate execution, verification and staged Pass@5 evaluation."""
 
-    def __init__(self, output_dir="Handshake_Task_Assistant/outputs/phase2"):
+    def __init__(
+        self,
+        output_dir="Handshake_Task_Assistant/outputs/phase2",
+        timeout_seconds=10,
+    ):
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
         self.attempt_manager = AttemptManager(self.output_dir)
+        self.attempt_executor = AttemptExecutor(
+            timeout_seconds=timeout_seconds
+        )
         self.benchmark_engine = BenchmarkEngine()
         self.deep_review_engine = DeepReviewEngine()
         self.report_manager = ReportManager()
@@ -57,38 +67,47 @@ class WorkflowOrchestrator:
                 actual=attempt.get("actual"),
                 score=attempt.get("score"),
             )
-
             recorded.append(result)
 
         return recorded
 
-    def run_pass5(self, task_id, pass2_attempts, pass3_attempts):
-        """Run the complete Pass@5 (2+3) evaluation workflow."""
+    def _execute_attempts(self, code_attempts):
+        if not isinstance(code_attempts, list):
+            raise TypeError("code_attempts must be a list.")
 
-        if self.workflow_completed:
-            raise RuntimeError(
-                "This orchestrator has already completed a workflow."
+        results = []
+
+        for attempt in code_attempts:
+            if not isinstance(attempt, dict):
+                raise TypeError("Each code attempt must be a dictionary.")
+
+            if "source_code" not in attempt:
+                raise ValueError("Each attempt requires source_code.")
+
+            if not isinstance(attempt["source_code"], str):
+                raise TypeError("source_code must be a string.")
+
+            expected_output = attempt.get("expected_output")
+
+            execution = self.attempt_executor.execute(
+                attempt["source_code"]
             )
 
-        if not isinstance(task_id, str) or not task_id.strip():
-            raise ValueError("task_id must be a non-empty string.")
+            verification = verify_execution(
+                execution,
+                expected_output=expected_output,
+            )
 
-        self._validate_attempts(pass2_attempts, 2, "Pass@2")
-        self._validate_attempts(pass3_attempts, 3, "Pass@3")
+            results.append({
+                **verification,
+                "execution": execution,
+            })
 
-        # Stage 1: Record the first two attempts.
-        self._record_stage(task_id, pass2_attempts, "pass2")
+        return results
 
-        # Stage 2: Deep review of the first two attempts.
-        pass2_records = self.attempt_manager.get_attempts(stage="pass2")
-        deep_review = self.deep_review_engine.review_attempts(
-            pass2_records
-        )
+    def _finalize_workflow(self, task_id, deep_review):
+        """Benchmark recorded attempts and export reports."""
 
-        # Stage 3: Record three fresh Pass@3 attempts.
-        self._record_stage(task_id, pass3_attempts, "pass3")
-
-        # Stage 4: Evaluate all five attempts together.
         all_attempts = self.attempt_manager.get_attempts()
 
         benchmark_result = self.benchmark_engine.evaluate_pass5(
@@ -96,7 +115,6 @@ class WorkflowOrchestrator:
             deep_review_completed=deep_review["deep_review_completed"],
         )
 
-        # Stage 5: Create the final report.
         report = self.report_manager.create_report(
             task_id=task_id,
             benchmark_result=benchmark_result,
@@ -104,9 +122,8 @@ class WorkflowOrchestrator:
             deep_review=deep_review,
         )
 
-        # Stage 6: Export workflow artifacts.
         attempt_report_path = self.attempt_manager.export_json(
-           "attempt_report.json"
+            "attempt_report.json"
         )
 
         deep_review_path = self.deep_review_engine.export_json(
@@ -142,3 +159,75 @@ class WorkflowOrchestrator:
                 "benchmark_history": str(history_path),
             },
         }
+
+    def _complete_workflow(self, task_id, pass2_attempts, pass3_attempts):
+        """Record prepared attempts, review Pass@2, then record Pass@3."""
+
+        self._record_stage(task_id, pass2_attempts, "pass2")
+
+        pass2_records = self.attempt_manager.get_attempts(
+            stage="pass2"
+        )
+
+        deep_review = self.deep_review_engine.review_attempts(
+            pass2_records
+        )
+
+        self._record_stage(task_id, pass3_attempts, "pass3")
+
+        return self._finalize_workflow(task_id, deep_review)
+
+    def run_pass5_from_code(self, task_id, pass2_code, pass3_code):
+        """Execute Pass@2, deep review, then execute fresh Pass@3."""
+
+        if self.workflow_completed:
+            raise RuntimeError("Workflow already completed.")
+
+        if not isinstance(task_id, str) or not task_id.strip():
+            raise ValueError("task_id must be a non-empty string.")
+
+        if not isinstance(pass2_code, list) or len(pass2_code) != 2:
+            raise ValueError("Pass@2 requires exactly two code attempts.")
+
+        if not isinstance(pass3_code, list) or len(pass3_code) != 3:
+            raise ValueError("Pass@3 requires exactly three code attempts.")
+
+        # Stage 1: Execute and record the first two attempts.
+        pass2_results = self._execute_attempts(pass2_code)
+
+        self._record_stage(task_id, pass2_results, "pass2")
+
+        # Stage 2: Deep review happens before fresh Pass@3 execution.
+        pass2_records = self.attempt_manager.get_attempts(
+            stage="pass2"
+        )
+
+        deep_review = self.deep_review_engine.review_attempts(
+            pass2_records
+        )
+
+        # Stage 3: Execute and record three fresh attempts.
+        pass3_results = self._execute_attempts(pass3_code)
+
+        self._record_stage(task_id, pass3_results, "pass3")
+
+        # Stage 4: Combined Pass@5 benchmark and report.
+        return self._finalize_workflow(task_id, deep_review)
+
+    def run_pass5(self, task_id, pass2_attempts, pass3_attempts):
+        """Run Pass@5 using already prepared attempt results."""
+
+        if self.workflow_completed:
+            raise RuntimeError("Workflow already completed.")
+
+        if not isinstance(task_id, str) or not task_id.strip():
+            raise ValueError("task_id must be a non-empty string.")
+
+        self._validate_attempts(pass2_attempts, 2, "Pass@2")
+        self._validate_attempts(pass3_attempts, 3, "Pass@3")
+
+        return self._complete_workflow(
+            task_id,
+            pass2_attempts,
+            pass3_attempts,
+        )
